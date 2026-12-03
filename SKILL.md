@@ -91,11 +91,15 @@ description: >-
 - **補齊靜音音軌／音效**：若無配樂，渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（`-f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 -shortest`），並標準化畫素格式 `-pix_fmt yuv420p`。
 - 輸出至純英文目標路徑：`work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
 
-### Step 4：抽幀視覺驗收（必做防錯）
-渲染完成後，使用 FFmpeg 抽取關鍵時間點截圖（例如 `0.5s`、`2.0s`、結束前 `0.3s`）至 `work/preview_frames/`，實際檢視確認：
+### Step 4：確定性閘門與抽幀視覺驗收（必做防錯）
+渲染完成後，**必須**先執行確定性驗證腳本強制檢核串流與音軌規格（含抽幀）：
+```bash
+python "<skill_dir>/scripts/verify_intro_outro.py" "work/intro.mp4" --min-dur 2.5 --max-dur 8.0 --preview-dir "work/preview_frames"
+```
+腳本回傳 `VERIFICATION PASSED` 後，再以 `read_file` 實圖檢視 `work/preview_frames/` 截圖：
 - [ ] 無黑屏、無首幀空白、文字無重疊或溢出安全邊界。
 - [ ] 繁體中文字型正常渲染，無預設細明體或豆腐字。
-- [ ] `ffprobe` 確認解析度 (`1920x1080`)、格式 (`yuv420p`) 與音訊 (`48000 Hz stereo`) 完全正確。
+- [ ] `48000 Hz stereo` 音軌與 `yuv420p` 已通過程式鎖死驗證。
 
 ### Step 5：安全交付與串接
 - 透過 Python `shutil.copy2()` 將成品複製到 `output/` 並命名為使用者指定的繁體中文檔名（如需要），同時保留 `work/intro.mp4` / `work/outro.mp4` 以便 **`tw-ai-video-editor` Stage 5** 直接縫合。
