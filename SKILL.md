@@ -86,9 +86,10 @@ description: >-
 - **純英文路徑鐵律**：所有專案與渲染運算一律在工作區下的純英文資料夾進行（例如 `work/intro_studio/`），**嚴禁**在含中文或空白的資料夾路徑下執行 Remotion / FFmpeg 渲染，以免發生編碼或字型讀取錯誤。
 - 檢查環境：確認 `node -v`、`ffmpeg -version` 是否可用；若使用 Remotion 且尚未初始化專案，建立輕量專案並安裝必要套件。
 
-### Step 3：撰寫動畫組件與渲染
+### Step 3：撰寫動畫組件與渲染（含 TTS 配音雙重備援）
 - 將背景動畫、文字遮罩、Logo 彈跳與裝飾線條拆分為乾淨組件，嚴格套用 `spring()` 或 `cubic-bezier` 曲線與 `stagger` 延遲。
-- **補齊靜音音軌／音效**：若無配樂，渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（`-f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 -shortest`），並標準化畫素格式 `-pix_fmt yuv420p`。
+- **配音雙重備援（防 WebSocket 限流）**：優先使用 `edge-tts` (`zh-TW-YunJheNeural`) 並內建 4 次退避重試；若遇服務斷線，自動 fallback 至 Windows 本地 `System.Speech.Synthesis` 生成 WAV 轉 AAC，確保無人聲中斷。
+- **補齊標準音軌／格式**：渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（無配音則用 `anullsrc`），並標準化畫素格式 `-pix_fmt yuv420p` 與統一 `video_track_timescale 15360`。
 - 輸出至純英文目標路徑：`work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
 
 ### Step 4：確定性閘門與抽幀視覺驗收（必做防錯）
