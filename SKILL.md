@@ -86,9 +86,12 @@ description: >-
 - **純英文路徑鐵律**：所有專案與渲染運算一律在工作區下的純英文資料夾進行（例如 `work/intro_studio/`），**嚴禁**在含中文或空白的資料夾路徑下執行 Remotion / FFmpeg 渲染，以免發生編碼或字型讀取錯誤。
 - 檢查環境：確認 `node -v`、`ffmpeg -version` 是否可用；若使用 Remotion 且尚未初始化專案，建立輕量專案並安裝必要套件。
 
-### Step 3：撰寫動畫組件與渲染（含 TTS 配音雙重備援）
+### Step 3：撰寫動畫組件與渲染（強制自然類神經人聲配音）
 - 將背景動畫、文字遮罩、Logo 彈跳與裝飾線條拆分為乾淨組件，嚴格套用 `spring()` 或 `cubic-bezier` 曲線與 `stagger` 延遲。
-- **配音雙重備援（防 WebSocket 限流）**：優先使用 `edge-tts` (`zh-TW-YunJheNeural`) 並內建 4 次退避重試；若遇服務斷線，自動 fallback 至 Windows 本地 `System.Speech.Synthesis` 生成 WAV 轉 AAC，確保無人聲中斷。
+- **自然類神經語音鐵律（禁用呆板 SAPI 作為最終交付）**：
+  1. **首選本機 `GPT-SoVITS v2ProPlus` 原聲克隆**：從講者課程音軌擷取 5–8 秒乾淨人聲作為參考音檔，以 `text_lang: "zh"` 純中文讀音腳本合成講者本人自然語調的片頭／章節／片尾配音（畫面視覺仍維持中英混排專業標題）。
+  2. **次選 AI Studio Gemini TTS / `edge-tts`**：若環境具 `GEMINI_API_KEY` 或網路暢通之 `edge-tts` 神經語音，可作為高品質替代方案。
+  3. **禁止機械音妥協**：**嚴禁**在神經語音失敗時悄悄 fallback 成呆板生硬的 Windows `System.Speech.Synthesis` (SAPI) 並直接交付成品；若所有神經語音皆不可用，應暫停向使用者回報或索取 API Key。
 - **補齊標準音軌／格式**：渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（無配音則用 `anullsrc`），並標準化畫素格式 `-pix_fmt yuv420p` 與統一 `video_track_timescale 15360`。
 - 輸出至純英文目標路徑：`work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
 
