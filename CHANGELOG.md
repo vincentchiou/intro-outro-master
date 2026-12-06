@@ -4,6 +4,14 @@
 
 ---
 
+## [v1.1.0] - 2026-12-06
+
+### Changed & Upgraded（自然類神經人聲配音鐵律）
+- **禁用呆板 SAPI 作為最終交付**：嚴禁在 `edge-tts` 失敗後直接以機械感極重的 Windows `System.Speech.Synthesis` (SAPI) 交差。
+- **首選本機 `GPT-SoVITS v2ProPlus` 原聲克隆**：從講者課程乾淨片段擷取 5–8 秒參考音檔，以純中文讀音腳本（`text_lang: "zh"`）合成自然流暢的講者本人語調配音，次選 AI Studio Gemini TTS 或 `edge-tts`。
+
+---
+
 ## [v1.0.0] - 2026-12-03
 
 ### Added
