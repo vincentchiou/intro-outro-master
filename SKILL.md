@@ -47,7 +47,7 @@ description: >-
 
 | 引擎 | 適用場景 | 核心優勢 | 輸出方式 |
 | :--- | :--- | :--- | :--- |
-| **Engine A：Remotion (React + TypeScript)** *(首選)* | 品牌片頭、科技感毛玻璃卡片、多講者章節卡、數據／倒數開場、CTA 片尾 | 幀級精準 (`useCurrentFrame`)、`spring()` 物理曲線極致絲滑、支援動態參數批量渲染多種講者姓名 | `npx remotion render` + GPU/FFmpeg 封裝 |
+| **Engine A：Remotion (React + TypeScript)** *(首選)* | 品牌片頭、科技感毛玻璃卡片、多講者章節卡、數據／倒數開場、CTA 片尾 | 幀級精準 (`useCurrentFrame`)、`spring()` 物理曲線極致絲滑、支援動態參數批量渲染多種講者姓名 | `npx remotion render`，需要時用 FFmpeg 整理串流規格 |
 | **Engine B：HTML5 + CSS + GSAP (HyperFrames 思維)** | 極致華麗的網頁級特效（SVG 路徑描邊、玻璃光暈掃過、粒子／網格背景、複雜文字遮罩） | 免 React 繁瑣設定，AI 撰寫 CSS/GSAP 表現力極強，視覺天花板最高 | Headless Chrome / Playwright 逐幀擷取或錄製 + FFmpeg 轉碼 |
 | **Engine C：FFmpeg / Python Pillow** *(極速後備)* | 已有現成靜態主視覺海報圖，只需加上緩慢推鏡 (Ken Burns)、動態標題字卡與淡入淡出 | 零 Node.js 依賴，數秒內直接出片 | `ffmpeg -filter_complex` (`zoompan` / `drawtext`) |
 
@@ -93,13 +93,15 @@ description: >-
   2. **次選 AI Studio Gemini TTS / `edge-tts`**：若環境具 `GEMINI_API_KEY` 或網路暢通之 `edge-tts` 神經語音，可作為高品質替代方案。
   3. **禁止機械音妥協**：**嚴禁**在神經語音失敗時悄悄 fallback 成呆板生硬的 Windows `System.Speech.Synthesis` (SAPI) 並直接交付成品；若所有神經語音皆不可用，應暫停向使用者回報或索取 API Key。
 - **補齊標準音軌／格式**：渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（無配音則用 `anullsrc`），並標準化畫素格式 `-pix_fmt yuv420p` 與統一 `video_track_timescale 15360`。
-- 輸出至純英文目標路徑：`work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
+- 若需重新編碼且有 Intel 內顯，可先以 `ffmpeg -nostdin -hide_banner -v error -f lavfi -i testsrc2=size=1920x1080:rate=30 -frames:v 12 -c:v h264_qsv -preset medium -global_quality 20 -pix_fmt nv12 -f null -` 試編碼。成功則用相同 QSV 參數輸出，失敗則用 `libx264`。QSV 的輸入像素格式為 `nv12`，用 `ffprobe` 確認成品呈現 `yuv420p`。串接正片前，比對視訊編碼、解析度、幀率、時間基準及音訊編碼、取樣率、聲道數。串流已符合規格時可直接複製。
+- 輸出至純英文目標路徑 `work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
 
 ### Step 4：確定性閘門與抽幀視覺驗收（必做防錯）
 渲染完成後，**必須**先執行確定性驗證腳本強制檢核串流與音軌規格（含抽幀）：
 ```bash
-python "<skill_dir>/scripts/verify_intro_outro.py" "work/intro.mp4" --min-dur 2.5 --max-dur 8.0 --preview-dir "work/preview_frames"
+python "<skill_dir>/scripts/verify_intro_outro.py" "work/intro.mp4" --min-dur 2.5 --max-dur 15.0 --preview-dir "work/preview_frames"
 ```
+> **配音完整度鐵律**：若有旁白配音（`tts/*.wav`），卡片總時長必須設為 `max(base_visual_dur, tts_dur + 0.5)`，嚴禁寫死 `8.0s`／`8.4s` 上限或用 `-shortest` 截斷講者語音。
 腳本回傳 `VERIFICATION PASSED` 後，再以 `read_file` 實圖檢視 `work/preview_frames/` 截圖：
 - [ ] 無黑屏、無首幀空白、文字無重疊或溢出安全邊界。
 - [ ] 繁體中文字型正常渲染，無預設細明體或豆腐字。
