@@ -23,18 +23,18 @@ description: >-
 
 ## 2. 視覺美學與節奏鐵律 (Design & Pacing Iron Rules)
 
-1. **黃金時長控制（防觀眾跳出）**：
-   - **主片頭 (Intro)**：`3.0 – 5.5 秒`（最多不超過 7 秒），前 0.5 秒必須有視覺焦點動起來。
-   - **章節／講者過場卡 (Chapter Card)**：`2.0 – 3.5 秒`。
-   - **片尾號召 (Outro / CTA)**：`5.0 – 8.0 秒`（預留訂閱、掃碼或下集預告的視覺停留時間）。
+1. **黃金時長控制與「嚴禁截斷配音」鐵律**：
+   - **影片總長必須 $\ge$ 配音實測時長 $+ 0.5\text{ 秒}$**（`dur = max(min_dur, wav_dur + 0.60)`），**嚴禁**寫死 `min(8.4, ...)` 硬上限導致片頭／片尾話還沒講完就被切斷！
+   - **主片頭 (Intro)**：建議精簡文案控制在 `5–10 秒` 內，若文案較長則自動拉長畫面至配音完整播畢後淡出。
+   - **章節／講者過場卡 (Chapter Card)**：`3.0 – 8.5 秒`（依配音實長自動延伸）。
+   - **片尾號召 (Outro / CTA)**：`5.0 – 9.0 秒`（依配音實長自動延伸，預留訂閱、掃碼或下集預告停留時間）。
 2. **物理曲線鐵律（嚴禁生硬線性移動）**：
    - 所有位移、縮放、旋轉**嚴禁**使用 `linear` 等速補間。
    - **Remotion**：一律使用 `spring({ frame, fps, config: { damping: 12~16, stiffness: 120~180, mass: 0.6 } })` 或 `Easing.bezier(0.16, 1, 0.3, 1)`（Expo Out）。
    - **GSAP**：一律使用 `power4.out`、`expo.out` 或 `back.out(1.4)`。
    - **錯峰進場 (Stagger)**：主標、副標、裝飾線條與卡片之間必須錯開 `4–8 frames`（約 `0.15s`）進場，創造層次感。
-3. **高質感配色與排版（Anti-Slop Policy）**：
-   - **拒絕廉價霓虹漸層與過度發光**：採用「深色高級感（如 `#090D16` 深空藍黑 + 單一高飽和品牌點綴色）」或「極簡瑞士雜誌風（純白／米白 `#F8FAFC` + 高對比深墨黑 `#0F172A`）」。
-   - **台灣繁體字型鎖定**：繁中主標優先使用 `Noto Sans TC`（700/900 粗體）或 `Microsoft JhengHei`，搭配英數幾何字型（`Inter` / `Space Grotesk`），字距（`letter-spacing`）微調至 `0.02em–0.06em` 提升高級感。
+3. **高質感視覺與「文字×圖片一體渲染」鐵律（Anti-Slop & Integrated Design）**：
+   - **文字與圖片必須一體渲染設計**：製作片頭（Intro）、章節卡（Chapter）、片尾（Outro）動畫時，**禁止僅用純色／網格底圖搭配單調的系統方塊字**。必須先透過 `image-generator`（Nano Banana）或本機 ComfyUI **`Qwen Image 2512`**（`1664×928` / `928×1664`），將**主視覺／講者 3D 公仔與多字體立體設計文字（3D 金屬立體字、書法刷筆字、細黑體膠囊）一併原生渲染為電影級海報底圖**（並經 `read_file` 實圖確認繁中零錯字），再疊加 Ken Burns 緩推運鏡、高光掃過（Shimmer Sweep）、呼吸微動與淡入淡出轉場，展現豐富設計感；**且必須實際輸出並重新合併進最終影片本體，不可只改靜態封面而漏改片頭／章節／片尾影片**。
    - **安全邊界 (Safe Zone)**：16:9 保留至少 `8%` 邊距；9:16 短影音避開底部 `20%` 與右側 `15%` 平台介面遮擋區。
 4. **音畫規格標準化（無縫對接 `tw-ai-video-editor`）**：
    - 輸出格式嚴格鎖定：`1920x1080`（或直式 `1080x1920`）、`30fps`（或匹配主片 FPS）、`yuv420p`、音訊 `AAC 48000 Hz 立體聲`（即便無背景音也**必須包含靜音音軌 `anullsrc`**，否則後續 FFmpeg `concat` 會失敗或音畫不同步）。
@@ -47,7 +47,7 @@ description: >-
 
 | 引擎 | 適用場景 | 核心優勢 | 輸出方式 |
 | :--- | :--- | :--- | :--- |
-| **Engine A：Remotion (React + TypeScript)** *(首選)* | 品牌片頭、科技感毛玻璃卡片、多講者章節卡、數據／倒數開場、CTA 片尾 | 幀級精準 (`useCurrentFrame`)、`spring()` 物理曲線極致絲滑、支援動態參數批量渲染多種講者姓名 | `npx remotion render`，需要時用 FFmpeg 整理串流規格 |
+| **Engine A：Remotion (React + TypeScript)** *(首選)* | 品牌片頭、科技感毛玻璃卡片、多講者章節卡、數據／倒數開場、CTA 片尾 | 幀級精準 (`useCurrentFrame`)、`spring()` 物理曲線極致絲滑、支援動態參數批量渲染多種講者姓名 | `npx remotion render` + GPU/FFmpeg 封裝 |
 | **Engine B：HTML5 + CSS + GSAP (HyperFrames 思維)** | 極致華麗的網頁級特效（SVG 路徑描邊、玻璃光暈掃過、粒子／網格背景、複雜文字遮罩） | 免 React 繁瑣設定，AI 撰寫 CSS/GSAP 表現力極強，視覺天花板最高 | Headless Chrome / Playwright 逐幀擷取或錄製 + FFmpeg 轉碼 |
 | **Engine C：FFmpeg / Python Pillow** *(極速後備)* | 已有現成靜態主視覺海報圖，只需加上緩慢推鏡 (Ken Burns)、動態標題字卡與淡入淡出 | 零 Node.js 依賴，數秒內直接出片 | `ffmpeg -filter_complex` (`zoompan` / `drawtext`) |
 
@@ -89,19 +89,18 @@ description: >-
 ### Step 3：撰寫動畫組件與渲染（強制自然類神經人聲配音）
 - 將背景動畫、文字遮罩、Logo 彈跳與裝飾線條拆分為乾淨組件，嚴格套用 `spring()` 或 `cubic-bezier` 曲線與 `stagger` 延遲。
 - **自然類神經語音鐵律（禁用呆板 SAPI 作為最終交付）**：
-  1. **首選本機 `GPT-SoVITS v2ProPlus` 原聲克隆**：從講者課程音軌擷取 5–8 秒乾淨人聲作為參考音檔，以 `text_lang: "zh"` 純中文讀音腳本合成講者本人自然語調的片頭／章節／片尾配音（畫面視覺仍維持中英混排專業標題）。
-  2. **次選 AI Studio Gemini TTS / `edge-tts`**：若環境具 `GEMINI_API_KEY` 或網路暢通之 `edge-tts` 神經語音，可作為高品質替代方案。
-  3. **禁止機械音妥協**：**嚴禁**在神經語音失敗時悄悄 fallback 成呆板生硬的 Windows `System.Speech.Synthesis` (SAPI) 並直接交付成品；若所有神經語音皆不可用，應暫停向使用者回報或索取 API Key。
+  1. **清亮台灣女主持人神經語音（節目／研習片頭首選｜`edge-tts` `zh-TW-HsiaoChenNeural`）**：支援流暢中英混讀（`rate="+6%"`, `pitch="+2Hz"`），音色清亮自然、適合主持人開場與章節導讀。
+  2. **本機 `GPT-SoVITS v2ProPlus` 講者原聲克隆**：從講者課程音軌擷取 5–8 秒乾淨人聲作為參考音檔（注意參考音質若帶教室回音則改用方案 1 女主持人音色）。
+  3. **次選 AI Studio Gemini TTS**：若環境具 `GEMINI_API_KEY`，可作為高品質替代方案。
+  4. **禁止機械音妥協**：**嚴禁**在神經語音失敗時悄悄 fallback 成呆板生硬的 Windows `System.Speech.Synthesis` (SAPI) 並直接交付成品；若所有神經語音皆不可用，應暫停向使用者回報或索取 API Key。
 - **補齊標準音軌／格式**：渲染後以 FFmpeg 確保帶有 `48000 Hz` 立體聲 AAC 音軌（無配音則用 `anullsrc`），並標準化畫素格式 `-pix_fmt yuv420p` 與統一 `video_track_timescale 15360`。
-- 若需重新編碼且有 Intel 內顯，可先以 `ffmpeg -nostdin -hide_banner -v error -f lavfi -i testsrc2=size=1920x1080:rate=30 -frames:v 12 -c:v h264_qsv -preset medium -global_quality 20 -pix_fmt nv12 -f null -` 試編碼。成功則用相同 QSV 參數輸出，失敗則用 `libx264`。QSV 的輸入像素格式為 `nv12`，用 `ffprobe` 確認成品呈現 `yuv420p`。串接正片前，比對視訊編碼、解析度、幀率、時間基準及音訊編碼、取樣率、聲道數。串流已符合規格時可直接複製。
-- 輸出至純英文目標路徑 `work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
+- 輸出至純英文目標路徑：`work/intro.mp4`、`work/outro.mp4`（或 `work/chapter_01.mp4`）。
 
 ### Step 4：確定性閘門與抽幀視覺驗收（必做防錯）
 渲染完成後，**必須**先執行確定性驗證腳本強制檢核串流與音軌規格（含抽幀）：
 ```bash
-python "<skill_dir>/scripts/verify_intro_outro.py" "work/intro.mp4" --min-dur 2.5 --max-dur 15.0 --preview-dir "work/preview_frames"
+python "<skill_dir>/scripts/verify_intro_outro.py" "work/intro.mp4" --min-dur 2.5 --max-dur 8.0 --preview-dir "work/preview_frames"
 ```
-> **配音完整度鐵律**：若有旁白配音（`tts/*.wav`），卡片總時長必須設為 `max(base_visual_dur, tts_dur + 0.5)`，嚴禁寫死 `8.0s`／`8.4s` 上限或用 `-shortest` 截斷講者語音。
 腳本回傳 `VERIFICATION PASSED` 後，再以 `read_file` 實圖檢視 `work/preview_frames/` 截圖：
 - [ ] 無黑屏、無首幀空白、文字無重疊或溢出安全邊界。
 - [ ] 繁體中文字型正常渲染，無預設細明體或豆腐字。
