@@ -1,5 +1,8 @@
 # Changelog / 更新日誌
 
+## v1.2.1 (2026-12-24)
+- **考卷補漏（`verify_intro_outro.py`）**：新增音訊 `aac` 編碼檢查、`>= 24fps` 影格率檢查，以及 `--tts-dur` 參數強制驗證 `video_dur >= tts_dur + 0.6s`。
+
 ## v1.2.0 (2026-12-21)
 - 固化圖文一體化與銳利小字規範：片頭／片尾採用 AI 3D 主標視覺＋向量銳利小字膠囊／CTA 合成，防止 AI 生成小字模糊或簡體筆畫殘留。
 - 強化配音不截斷鐵律：`video_dur >= audio_dur + 0.6s`，預設優先採用清亮台灣女主持聲音 `zh-TW-HsiaoChenNeural`。
